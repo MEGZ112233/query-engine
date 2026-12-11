@@ -12,12 +12,11 @@ A small relational query engine I'm building from scratch in Python to learn how
 ## Run the tests
 
 ```sh
-cd relational-databases-course
 python -m unittest
 ```
 
 The aggregate test uses the [MovieLens 20M dataset](https://grouplens.org/datasets/movielens/20m/).
-Put `movies.csv` and `ratings.csv` in `relational-databases-course/data/`.
+Put `movies.csv` and `ratings.csv` in `data/`.
 
 ## Next
 
