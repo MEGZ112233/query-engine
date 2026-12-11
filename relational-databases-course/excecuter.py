@@ -2,6 +2,7 @@ import csv
 import os
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import List
 from pathlib import Path
 import struct
 import encodingCsv  
@@ -334,6 +335,118 @@ class Sort(object):
 
     def reset(self):
         self.index = 0
+
+class BTreeNode(object):
+    def __init__(self):
+        self.keys = []
+        self.child_list:List[BTreeNode] = []
+        self.right_node = None
+    
+    def is_leaf(self):
+        return len(self.child_list) == 0
+    
+class BTree(object):
+    def __init__(self, branching_factor):
+        self.branching_factor = branching_factor
+        self.root: BTreeNode = BTreeNode()
+    
+    def insert_key(self, key, current_node:BTreeNode, level=0):
+        
+        assert current_node is not None, 'the current node should not be none'
+        
+        if current_node.is_leaf():
+           current_node.keys.append(key) 
+           current_node.keys.sort()
+        else:
+            choose_child_index = len(current_node.keys)
+            for index in range(len(current_node.keys)-1):
+                if key <= current_node.keys[index]:
+                   choose_child_index = index
+                   break
+            choose_child = current_node.child_list[choose_child_index]
+            self.insert_key(key, choose_child, level+1)
+            
+            if len(choose_child.keys) >= 2*self.branching_factor-1:
+                self.split_node(current_node, choose_child_index)
+        if level == 0 and len(current_node.keys) >= 2*self.branching_factor-1:
+            self.split_root()
+        
+    def split_node(self, node:BTreeNode, child_index:int):
+        ## we are sure that the child keys are odd so we will get the midle elevete it and then split left and right 
+        child = node.child_list[child_index]
+        midle_index = len(child.keys) // 2
+        midle_key = child.keys[midle_index]
+
+        ## initialize the new nodes
+        left_child = BTreeNode()
+        right_child = BTreeNode()
+
+        ## assign the keys to the new nodes
+        left_child.keys = child.keys[:midle_index]
+        right_child.keys = child.keys[midle_index+1:]
+
+        ## if the child is not a leaf also re-distribute the childs into two new nodes
+        if not child.is_leaf():
+           ## knowing that the childs of the child has even number of keys we can split them into two 
+           child_middle_index = len(child.child_list) // 2
+           left_child.child_list = child.child_list[:child_middle_index]
+           right_child.child_list = child.child_list[child_middle_index:]
+        else :
+           left_child.keys.append(midle_key) 
+
+        
+        ## make left point's to the right one 
+        left_child.right_node = right_child
+        ## remove the old node from the parent node
+        node.child_list.pop(child_index)
+
+        ## insert the new nodes to the parent node 
+        node.child_list.insert(child_index, right_child)
+        node.child_list.insert(child_index, left_child)
+        
+
+        ## put the middle key in the parent list 
+        node.keys.insert(child_index, midle_key)
+        
+    def split_root(self):
+        root = self.root
+        midle_index = len(root.keys) // 2
+        ## create new root  , new_left_node , new_right_node
+        new_root = BTreeNode()
+        new_left_node = BTreeNode()
+        new_right_node = BTreeNode()
+        new_root_key = root.keys[midle_index]
+    
+
+        ## assign the keys for each Node 
+        new_root.keys.append(new_root_key)
+        new_left_node.keys = root.keys[:midle_index] 
+        new_right_node.keys = root.keys[midle_index+1:]  
+        ## if the root is not a leaf also re-distribute the childs among the two nodes 
+        if not root.is_leaf() : 
+          
+          assert len(root.child_list)%2 == 0  , 'the childs list when splitting should be even'
+          midle_child_index = len(root.child_list) // 2
+          new_left_childs =  root.child_list[:midle_child_index]
+          new_right_childs = root.child_list[midle_child_index:]
+          new_left_node.child_list = new_left_childs
+          new_right_node.child_list = new_right_childs
+          
+        else : 
+          new_left_node.keys.append(new_root_key)  ## the midle element will be included if the root is  leaf
+        
+        new_left_node.right_node = new_right_node
+        new_root.child_list = [new_left_node, new_right_node]
+        self.root = new_root 
+
+    def search(self, key):
+        current_node = self.root
+        while not current_node.is_leaf():
+            for index in range(len(current_node.keys)):
+                if key <= current_node.keys[index]:
+                    current_node = current_node.child_list[index]
+                    break
+        return current_node
 
 
 class Insert(object):
