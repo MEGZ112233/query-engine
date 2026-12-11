@@ -3,8 +3,8 @@ import os
 
 from excecuter import * 
 from config import DATA_DIR
-from utils import seed_csv_into_heap, delete_files_after_test
-
+from utils import  delete_files_after_test
+from db_helper import seed_csv_into_heap  
 
 schema1 = Schema(
                 table_name="movies1",
